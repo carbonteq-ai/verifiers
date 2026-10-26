@@ -94,6 +94,19 @@ those policies to task, scorer, or environment configuration.
 
 ## Maintained delta
 
+MCP 2.2 (backport of upstream `6b0356e1`, 2026-12-08): `mcp` is pinned at
+2.2.0, which the CarbonTeq vLLM v0.35 fork requires (`mcp>=2.2,<3`). Since mcp
+2.1 `MCPServer` reports an ordinary tool exception to the client as only
+`Error executing tool <name>`; tools raise to tell the model what went wrong,
+so `ServerBase._with_state` re-raises such an exception as `ToolError` (its
+text, the original as `__cause__`), after the fork's execution-receipt failure
+report. `ToolError`, `MCPError`, cancellation and state-push failures pass
+through unchanged. Regression: `tests/v1/test_env_server.py`
+(`test_linked_server_failure_retains_provenance_and_resets_context`,
+`test_secondary_receipt_failure_preserves_original_primary_exception`). The
+upstream integration cell needs Prime infrastructure and is not carried.
+Retire on the next rebase onto upstream, which contains it.
+
 The native environment-server wire contract carries both task data and the
 task's validated per-instance config. Tasksets can derive row-specific config
 while loading—for example, an allowlist of tools selected for one task—and a

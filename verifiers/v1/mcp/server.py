@@ -392,7 +392,15 @@ class ServerBase(Generic[ConfigT, StateT]):
                 except Exception as error:
                     if capture is not None:
                         await self._report_secondary_failure(capture, "raised", error)
-                    raise
+                    from mcp.server.mcpserver.exceptions import ToolError
+                    from mcp.shared.exceptions import MCPError
+
+                    if isinstance(error, (ToolError, MCPError)):
+                        raise
+                    # Since mcp 2.1, MCPServer withholds an unexpected
+                    # exception's text from the client, but tools raise to tell
+                    # the model what went wrong (backport of upstream 6b0356e1).
+                    raise ToolError(str(error)) from error
                 try:
                     if before is not None:
                         await self._push_state(before)

@@ -331,15 +331,22 @@ async def test_linked_server_failure_retains_provenance_and_resets_context(failu
             }
         },
     )
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    # A tool's own exception reaches MCP as ToolError so its text stays visible
+    # to the model under mcp 2.1+; the original is kept as the cause.
     expected = (
         asyncio.CancelledError
         if failure == "interrupted"
         else ValueError
         if failure == "capture_disabled"
-        else RuntimeError
+        else ToolError
     )
-    with pytest.raises(expected):
+    with pytest.raises(expected) as caught:
         await _execution_metadata_middleware(ctx, call_next)
+    if expected is ToolError:
+        assert isinstance(caught.value.__cause__, RuntimeError)
+        assert str(caught.value) == "failed operation"
     assert active_execution.get() is None
     assert active_revision.get() is None
     assert _request_execution.get() is None
@@ -655,9 +662,14 @@ async def test_secondary_receipt_failure_preserves_original_primary_exception(fa
             raise primary
         return "x" * MAX_EXECUTION_RECEIPT_BYTES
 
-    with pytest.raises(type(primary)) as caught:
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    # An ordinary tool exception reaches MCP as ToolError with the original as
+    # its cause; cancellation and state-push failures propagate unchanged.
+    expected = ToolError if failure == "tool" else type(primary)
+    with pytest.raises(expected) as caught:
         await tools._with_state(operation)()
-    assert caught.value is primary
+    assert (caught.value.__cause__ if failure == "tool" else caught.value) is primary
     assert any(
         "Secondary tool-execution capture failure" in note for note in primary.__notes__
     )
