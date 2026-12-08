@@ -23,10 +23,11 @@ def bundle_program(program: str, *modules: ModuleType) -> str:
 
 # The shared Null/Bash chat program is the utils modules themselves: `core` ends with
 # the `__main__` entry point, so the program text is only the script metadata. Secrets
-# use argv so tools do not inherit them.
+# use argv so tools do not inherit them. `core` passes `httpx.Timeout` to `AsyncOpenAI`;
+# openai 3 is built on httpx2 and rejects it, so the program stays on openai 2.
 CHAT_PROGRAM = (
     '# /// script\n# requires-python = ">=3.10"\n'
-    '# dependencies = ["openai", "mcp==2.0.0", "httpx", "httpx2", "tenacity"]\n'
+    '# dependencies = ["openai>=2.54,<3", "mcp==2.0.0", "httpx", "httpx2", "tenacity"]\n'
     "# ///\n"
 )
 CHAT_PROGRAM_SOURCE = bundle_program(CHAT_PROGRAM, mcp, compaction, core)

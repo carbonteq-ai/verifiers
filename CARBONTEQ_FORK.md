@@ -107,6 +107,14 @@ through unchanged. Regression: `tests/v1/test_env_server.py`
 upstream integration cell needs Prime infrastructure and is not carried.
 Retire on the next rebase onto upstream, which contains it.
 
+Chat program openai bound (2026-12-08, `0.3.2.dev111`): the bundled Null/Bash
+chat program declared an unbounded `openai` in its PEP 723 header. openai 3 is
+built on `httpx2` and rejects the `httpx.Timeout` that `core` passes to
+`AsyncOpenAI`, so once 3.x shipped every Null/Bash harness run failed before its
+first model call. The header now requires `openai>=2.54,<3`. Regression:
+`tests/v1/test_chat_program_dependencies.py`. Upstream main has the same
+unbounded line; retire when upstream bounds it or moves `core` to httpx2.
+
 The native environment-server wire contract carries both task data and the
 task's validated per-instance config. Tasksets can derive row-specific config
 while loading—for example, an allowlist of tools selected for one task—and a
